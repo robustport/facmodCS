@@ -102,12 +102,19 @@ portEsDecomp.ffm <- function(object, weights = NULL, factor.cov, p=0.05, type=c(
   }    
   
   # get portfolio beta.star: 1 x (K+1)
-  beta.star <- as.matrix(cbind(weights %*% beta, sqrt(sum(weights^2 * object$resid.var))))
+  # residual "exposure" sigma_eps = sqrt(sum_i w_i^2 sigma_i^2), with variances matched to weights by name
+  sigma.eps <- sqrt(sum(weights^2 * object$resid.var[asset.names]))
+  beta.star <- as.matrix(cbind(weights %*% beta, sigma.eps))
   colnames(beta.star)[dim(beta.star)[2]] <- "Residuals"
 
   # factor returns and residuals data
   factors.xts <- object$factor.returns
-  resid.xts <- xts::as.xts( t(t(residuals(object))/sqrt(object$resid.var)) %*% weights)
+  # Portfolio residual factor: w'e_t scaled by sigma_eps, so that
+  # beta.star[,"Residuals"] * resid.xts equals the portfolio residual w'e_t.
+  # (Previously sum_i w_i e_it/sigma_i, which is inconsistent with that exposure.)
+  resid.mat <- residuals(object)[, asset.names]
+  resid.xts <- xts::xts(zoo::coredata(resid.mat) %*% weights,
+                        order.by = zoo::index(resid.mat)) / sigma.eps
   zoo::index(resid.xts) <- as.Date(zoo::index(resid.xts))
   
   if (type=="normal") {
@@ -149,8 +156,10 @@ portEsDecomp.ffm <- function(object, weights = NULL, factor.cov, p=0.05, type=c(
   dat = object$data
   # return data for portfolio
   R.xts = tapply(dat[,object$ret.var], list(dat[,object$date.var], dat[,object$asset.var]), FUN = I)
-  R.xts <- R.xts * weights
-  R.xts = xts::as.xts(rowSums(R.xts), order.by = object$time.periods)
+  # Portfolio return w'r_t. (Previously R.xts * weights, which recycles the
+  # weights down the columns and scales row t by weights[t], not column i by weights[i].)
+  R.xts <- R.xts[, asset.names, drop = FALSE] %*% weights
+  R.xts = xts::as.xts(drop(R.xts), order.by = object$time.periods)
   names(R.xts) = 'RETURN'
   
   

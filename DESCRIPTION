@@ -3,17 +3,17 @@ Type: Package
 Title: Cross-Section Factor Models
 Version: 1.0.5
 Date: 2023-06-04
-Authors@R: c(person(given="Mido",family="Shammaa",role=c("aut","cre"),
+Authors@R: c(person(given="Mido",family="Shammaa",role=c("aut"),
     email="midoshammaa@yahoo.com"),
     person(given="Doug",family="Martin",role=c("ctb","aut"),
     email="martinrd3d@gmail.com"),
-    person(given="Kirk",family="Li",role=c("aut","ctb"),
+    person(given="Kirk",family="Li",role=c("aut","cre","ctb"),
     email="cocokecoli@gmail.com"),
     person(given="Avinash",family="Acharya",role=c("ctb"),
     email="Jon.Spinney@vestcor.org"),
     person(given="Lingjie",family="Yi",role=c("ctb"),
     email="lingjy.uw@gmail.com"))
-Maintainer: Mido Shammaa <midoshammaa@yahoo.com>
+Maintainer: Kirk Li <cocokecoli@gmail.com>
 Description: Linear cross-section factor model fitting with least-squares 
     and robust fitting the 'lmrobdetMM()' function from 'RobStatTM'; related
     volatility, Value at Risk and Expected Shortfall risk and performance 
