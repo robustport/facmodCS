@@ -17,7 +17,9 @@ standardizeExposures(
 \item{Std.Type}{method for exposure standardization; one of "none",
 "CrossSection", or "TimeSeries".}
 
-\item{Ts.Std.Type}{Default is \code{"none"}.}
+\item{Ts.Std.Type}{if TimeSeries is chosen as a standardization technique, then this
+if EWMA or RobustEWMA is performed.
+Default is \code{"none"}.}
 
 \item{lambda}{lambda value to be used for the EWMA estimation of residual 
 variances. Default is 0.9}

@@ -16,10 +16,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Kirk Li \email{cocokecoli@gmail.com}
+\strong{Maintainer}: Kirk Li \email{cocokecoli@gmail.com} [contributor]
 
 Authors:
 \itemize{
+  \item Kirk Li \email{cocokecoli@gmail.com} [contributor]
   \item Mido Shammaa \email{midoshammaa@yahoo.com}
   \item Doug Martin \email{martinrd3d@gmail.com} [contributor]
 }

@@ -56,7 +56,7 @@ appears: \cr \cr
 For plots of a group of assets: \cr
 1 = Time series plot of style factor exposures, \cr
 2 = Boxplot of style factor exposures, \cr
-3 = Barplot of means and vols of style factor exposures, and means of sector exposures (which have no vol). \cr \cr}
+3 = Barplot of means and vols of style factor exposures, and means of category exposures (which have no vol). \cr \cr}
 
 \item{type}{character. type of lattice plot when which=1; 'l' denotes a line, 'p' denotes a point, and 'b' and 'o' both denote both together.deafault is 'b'.}
 

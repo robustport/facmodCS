@@ -2,7 +2,7 @@ Package: facmodCS
 Type: Package
 Title: Cross-Section Factor Models
 Version: 1.0.5
-Date: 2023-06-04
+Date: 2026-12-01
 Authors@R: c(person(given="Mido",family="Shammaa",role=c("aut"),
     email="midoshammaa@yahoo.com"),
     person(given="Doug",family="Martin",role=c("ctb","aut"),
@@ -48,5 +48,5 @@ Suggests:
     rugarch,
     HH
 URL: https://github.com/robustport/facmodCS
-RoxygenNote: 7.2.3
 Encoding: UTF-8
+Config/roxygen2/version: 8.1.1
