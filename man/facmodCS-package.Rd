@@ -16,12 +16,12 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Mido Shammaa \email{midoshammaa@yahoo.com}
+\strong{Maintainer}: Kirk Li \email{cocokecoli@gmail.com}
 
 Authors:
 \itemize{
+  \item Mido Shammaa \email{midoshammaa@yahoo.com}
   \item Doug Martin \email{martinrd3d@gmail.com} [contributor]
-  \item Kirk Li \email{cocokecoli@gmail.com} [contributor]
 }
 
 Other contributors:
