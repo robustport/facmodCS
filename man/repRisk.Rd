@@ -13,10 +13,11 @@ repRisk(object, ...)
   risk = c("Sd", "VaR", "ES"),
   decomp = c("FMCR", "FCR", "FPCR"),
   digits = NULL,
-  invert = FALSE,
+  invert = TRUE,
   nrowPrint = 20,
   p = 0.05,
   type = c("np", "normal"),
+  tailMethod = c("exAnte", "hybrid", "exPost"),
   sliceby = c("factor", "asset", "riskType"),
   isPrint = TRUE,
   isPlot = FALSE,
@@ -47,8 +48,11 @@ Loss or Expected Shortfall for calculating risk decompositon. Default is 'Sd'}
 used for decomp = ( 'FMCR', 'FCR'), digits = 1 will be used for decomp = 'FPCR'. Used only when 
 isPrint = 'TRUE'}
 
-\item{invert}{a logical variable to change VaR/ES to positive number, default
-is False and will return positive values.}
+\item{invert}{logical. VaR and ES computed from returns are typically negative.
+\code{invert = TRUE} changes the sign of VaR or ES and of their marginal and component
+contributions, so that risk is typically positive; \code{invert = FALSE} leaves the
+typically negative values unchanged. Percentage contributions are not affected.
+Default is \code{TRUE}.}
 
 \item{nrowPrint}{a numerical value deciding number of assets/portfolio in result vector/table to print
 or plot}
@@ -57,6 +61,9 @@ or plot}
 
 \item{type}{one of "np" (non-parametric) or "normal" for calculating VaR & Es. 
 Default is "np".}
+
+\item{tailMethod}{one of "exAnte", "hybrid" or "exPost": the method used to form the
+tail for VaR and ES. See \code{\link{riskDecomp.ffm}}. Default is "exAnte".}
 
 \item{sliceby}{one of 'factor' (slice/condition by factor) or 'asset' (slice/condition by asset) or 'riskType'
 Used only when isPlot = 'TRUE'}
@@ -142,5 +149,5 @@ repRisk(fit.cross, risk = "Sd", decomp = 'FPCR',
 for the different factor model fitting functions.
 }
 \author{
-Douglas Martin, Lingjie Yi
+Eric Zivot, Yi-An Chen, Sangeetha Srinivasan, Lingjie Yi and Avinash Acharya
 }

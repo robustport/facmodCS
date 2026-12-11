@@ -23,10 +23,15 @@
 #' or plot  
 #' @param type one of "np" (non-parametric) or "normal" for calculating VaR & Es. 
 #' Default is "np".
+#' @param tailMethod one of "exAnte", "hybrid" or "exPost": the method used to form the
+#' tail for VaR and ES. See \code{\link{riskDecomp.ffm}}. Default is "exAnte".
 #' @param sliceby one of 'factor' (slice/condition by factor) or 'asset' (slice/condition by asset) or 'riskType'
 #' Used only when isPlot = 'TRUE'  
-#' @param invert a logical variable to change VaR/ES to positive number, default
-#' is False and will return positive values.
+#' @param invert logical. VaR and ES computed from returns are typically negative.
+#' \code{invert = TRUE} changes the sign of VaR or ES and of their marginal and component
+#' contributions, so that risk is typically positive; \code{invert = FALSE} leaves the
+#' typically negative values unchanged. Percentage contributions are not affected.
+#' Default is \code{TRUE}.
 #' @param layout layout is a numeric vector of length 2 or 3 giving the number of columns, rows, and pages (optional) in a multipanel display.
 #' @param stripText.cex a number indicating the amount by which strip text in the plot(s) should be scaled relative to the default. 1=default, 1.5 is 50\% larger, 0.5 is 50\% smaller, etc.
 #' @param axis.cex a number indicating the amount by which axis in the plot(s) should be scaled relative to the default. 1=default, 1.5 is 50\% larger, 0.5 is 50\% smaller, etc.
@@ -52,7 +57,7 @@
 #' residual respectively}
 #' Where, K is the number of factors, N is the number of assets.
 #' 
-#' @author Douglas Martin, Lingjie Yi
+#' @author Eric Zivot, Yi-An Chen, Sangeetha Srinivasan, Lingjie Yi and Avinash Acharya
 #' 
 #' 
 #' @seealso \code{\link{fitFfm}}
@@ -104,7 +109,7 @@
 repRisk <- function(object, ...) {
   
   # check input object validity
-             
+  
   if(inherits(object, "list"))
   {
     for(i in 1: length(object))
@@ -163,14 +168,15 @@ repRisk <- function(object, ...) {
 #' @export
 
 repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
-                        decomp = c('FMCR', 'FCR', 'FPCR'), digits = NULL, invert = FALSE,
-                        nrowPrint = 20, p=0.05, type=c("np","normal"), 
+                        decomp = c('FMCR', 'FCR', 'FPCR'), digits = NULL, invert = TRUE,
+                        nrowPrint = 20, p=0.05, type=c("np","normal"),
+                        tailMethod = c("exAnte", "hybrid", "exPost"),
                         sliceby = c('factor', 'asset', 'riskType'), isPrint = TRUE, isPlot = FALSE, layout =NULL,
                         stripText.cex =1,axis.cex=1,portfolio.only = FALSE, ...) {
   riskReport = function(object,X,mul.port)
   {
     
-   if(mul.port) weights = weights[[X]]
+    if(mul.port) weights = weights[[X]]
     # set default for type
     type = type[1]
     sliceby = sliceby[1]
@@ -231,8 +237,8 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
         }
         
       } else if(length(which(risk == "VaR"))){
-        port.VaR = riskDecomp.ffm(object, risk = "VaR", weights = weights, p = p, type = type, invert = invert, ... )
-        asset.VaR = riskDecomp.ffm(object,risk = "VaR", portDecomp =FALSE,  p = p, type = type, invert = invert, ... )
+        port.VaR = riskDecomp.ffm(object, risk = "VaR", weights = weights, p = p, type = type, tailMethod = tailMethod, invert = invert, ... )
+        asset.VaR = riskDecomp.ffm(object,risk = "VaR", portDecomp =FALSE,  p = p, type = type, tailMethod = tailMethod, invert = invert, ... )
         
         if(decomp == "FMCR"){
           port = port.VaR$mVaR
@@ -259,8 +265,8 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
         }
         
       } else if(length(which(risk == "ES"))){
-        port.Es = riskDecomp.ffm(object, risk = "ES", weights = weights, p = p, type = type, invert = invert, ... )
-        asset.Es = riskDecomp.ffm(object,risk = "ES", portDecomp =FALSE, p = p, type = type, invert = invert, ... )
+        port.Es = riskDecomp.ffm(object, risk = "ES", weights = weights, p = p, type = type, tailMethod = tailMethod, invert = invert, ... )
+        asset.Es = riskDecomp.ffm(object,risk = "ES", portDecomp =FALSE, p = p, type = type, tailMethod = tailMethod, invert = invert, ... )
         
         if(decomp == "FMCR"){
           port = port.Es$mES
@@ -346,8 +352,8 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
       }
     } else{
       port.Sd = riskDecomp.ffm(object, risk = "Sd", weights = weights, ... )
-      port.VaR = riskDecomp.ffm(object, risk ="VaR", weights = weights, p = p, type = type, invert = invert, ... )
-      port.Es = riskDecomp.ffm(object,risk ="ES", weights = weights, p = p, type = type, invert = invert, ... )
+      port.VaR = riskDecomp.ffm(object, risk ="VaR", weights = weights, p = p, type = type, tailMethod = tailMethod, invert = invert, ... )
+      port.Es = riskDecomp.ffm(object,risk ="ES", weights = weights, p = p, type = type, tailMethod = tailMethod, invert = invert, ... )
       
       if(decomp == "FMCR"){
         Sd = port.Sd$mSd
@@ -402,7 +408,7 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
         return(output)
       }
       if(isPlot & !mul.port){
-   
+        
         # single portfolio with multiple risks
         if(is.matrix(result))
         {
@@ -413,8 +419,8 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
             print(barchart(value~Var2|Var1, data = newdata,stack = TRUE, origin =0, main = list(paste("Portfolio", decomp, "Comparison" ), cex = axis.cex),layout = layout,
                            scales=list(y=list(cex=axis.cex), x=list(cex=axis.cex,rot=90)),par.strip.text=list(col="black",font=2, cex = stripText.cex),ylab = '', xlab = '', as.table = TRUE))
           }else{
-          print(barchart(value~Var1|Var2, data = newdata,stack = TRUE, origin =0,main = list(paste("Portfolio", decomp, "Comparison" ), cex = axis.cex),layout = layout,
-                         scales=list(y=list(cex=axis.cex), x=list(cex=axis.cex)),par.strip.text=list(col="black",font=2, cex = stripText.cex),ylab = '', xlab = '', as.table = TRUE))
+            print(barchart(value~Var1|Var2, data = newdata,stack = TRUE, origin =0,main = list(paste("Portfolio", decomp, "Comparison" ), cex = axis.cex),layout = layout,
+                           scales=list(y=list(cex=axis.cex), x=list(cex=axis.cex)),par.strip.text=list(col="black",font=2, cex = stripText.cex),ylab = '', xlab = '', as.table = TRUE))
           }
         }
         else 
@@ -423,7 +429,7 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
           result.mat = matrix(result, ncol =1)
           rownames(result.mat) = names(result)
           colnames(result.mat) = risk
-        print(barchart(result.mat,stack = TRUE,groups = FALSE, main = list(paste("Portfolio", risk, "Decomposition- ",decomp ), cex = axis.cex),layout = layout,
+          print(barchart(result.mat,stack = TRUE,groups = FALSE, main = list(paste("Portfolio", risk, "Decomposition- ",decomp ), cex = axis.cex),layout = layout,
                          horizontal = FALSE, scales=list(y=list(cex=axis.cex), x=list(cex=axis.cex)),par.strip.text=list(col="black",font=2, cex = stripText.cex),ylab = '', xlab = '', as.table = T))
           
         }
@@ -438,38 +444,38 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
     if(length(weights) != length(object)) stop("Error: Number of portfolios and weights do not match")
     output.list<- lapply(X = 1:length(object), FUN = function(X){riskReport(object[[X]],X,mul.port = TRUE)})
     if(isPlot && portfolio.only)
-      {
-        if(length(risk)>1){
-#         output1 = lapply(X = 1:length(output.list),function(X) output.list[[X]][[1]][i,])
-#         result.mat=  matrix(unlist(output1), ncol = length(output1))
-#         colnames(result.mat) = unlist(lapply(X=1:length(object), function(X) paste("Portfolio",X)))
-#         rownames(result.mat) = names(output1[[1]])
-          result = unlist(output.list, recursive = FALSE, use.names = FALSE)
-          result.mat = matrix(unlist(result), ncol = length(result))
-          rownames(result.mat) = rep(unlist(dimnames(result[[1]])[2]), 1, each = length(risk))
-          colnames(result.mat) = unlist(lapply(X=1:length(object), function(X) paste("P",X)))
-          risk.type = rep(risk, 0.5*nrow(result.mat))
-          #result.mat = cbind(result.mat, Risk = factor(risk.type))
-          result.mat = result.mat[-c(1:length(risk)),]
-          newdata = data.table::melt(data.table::as.data.table(t(result.mat)), 
-                                     id.vars = as.factor(colnames(result.mat)))
-          
-          newdata$risk = factor(rep(risk, ))
-          
-          print(barchart(value~Var1|Var2*risk, data = newdata, stack = TRUE, 
-                         origin = 0, 
-                         main = list(paste("Portfolio Risk Comparison- ", decomp), 
-                                     cex = axis.cex), 
-                         layout = layout,
-                         scales=list(y=list(cex=axis.cex), 
-                                     x=list(cex=axis.cex)),
-                         par.strip.text=list(col="black", font=2, cex = stripText.cex),
-                         ylab = '', xlab = '', as.table = TRUE))
-        }
-        else{
-          result.mat=  matrix(unlist(output.list), ncol = length(output.list))
-          colnames(result.mat) = unlist(lapply(X=1:length(object), function(X) paste("Portfolio",X)))
-          rownames(result.mat) = names(output.list[[1]][[1]])
+    {
+      if(length(risk)>1){
+        #         output1 = lapply(X = 1:length(output.list),function(X) output.list[[X]][[1]][i,])
+        #         result.mat=  matrix(unlist(output1), ncol = length(output1))
+        #         colnames(result.mat) = unlist(lapply(X=1:length(object), function(X) paste("Portfolio",X)))
+        #         rownames(result.mat) = names(output1[[1]])
+        result = unlist(output.list, recursive = FALSE, use.names = FALSE)
+        result.mat = matrix(unlist(result), ncol = length(result))
+        rownames(result.mat) = rep(unlist(dimnames(result[[1]])[2]), 1, each = length(risk))
+        colnames(result.mat) = unlist(lapply(X=1:length(object), function(X) paste("P",X)))
+        risk.type = rep(risk, 0.5*nrow(result.mat))
+        #result.mat = cbind(result.mat, Risk = factor(risk.type))
+        result.mat = result.mat[-c(1:length(risk)),]
+        newdata = data.table::melt(data.table::as.data.table(t(result.mat)), 
+                                   id.vars = as.factor(colnames(result.mat)))
+        
+        newdata$risk = factor(rep(risk, ))
+        
+        print(barchart(value~Var1|Var2*risk, data = newdata, stack = TRUE, 
+                       origin = 0, 
+                       main = list(paste("Portfolio Risk Comparison- ", decomp), 
+                                   cex = axis.cex), 
+                       layout = layout,
+                       scales=list(y=list(cex=axis.cex), 
+                                   x=list(cex=axis.cex)),
+                       par.strip.text=list(col="black", font=2, cex = stripText.cex),
+                       ylab = '', xlab = '', as.table = TRUE))
+      }
+      else{
+        result.mat=  matrix(unlist(output.list), ncol = length(output.list))
+        colnames(result.mat) = unlist(lapply(X=1:length(object), function(X) paste("Portfolio",X)))
+        rownames(result.mat) = names(output.list[[1]][[1]])
         #Remove Total
         result.mat = result.mat[-1,]
         
@@ -478,14 +484,15 @@ repRisk.ffm <- function(object, weights = NULL, risk = c("Sd", "VaR", "ES"),
         
         print(barchart(value~Var1|Var2, data = newdata,stack = TRUE, origin =0, main = list(paste("Portfolio Risk Comparison- ",risk,decomp), cex = axis.cex),layout = layout,
                        scales=list(y=list(cex=axis.cex), x=list(cex=axis.cex)),par.strip.text=list(col="black",font=2, cex = stripText.cex),ylab = '', xlab = '', as.table = TRUE))
-#         barchart(value~Var1|Var2, data = newdata, stack = TRUE, origin =0, scales = list(y = list(cex = axis.cex)),par.settings = my.settings,
-#                  par.strip.text=list(col="black", cex = stripText.cex), group = Var1,auto.key=list(space="right",points=FALSE, rectangles=TRUE,title="", cex.title=stripText.cex))
-       }}
+        #         barchart(value~Var1|Var2, data = newdata, stack = TRUE, origin =0, scales = list(y = list(cex = axis.cex)),par.settings = my.settings,
+        #                  par.strip.text=list(col="black", cex = stripText.cex), group = Var1,auto.key=list(space="right",points=FALSE, rectangles=TRUE,title="", cex.title=stripText.cex))
+      }}
   } 
   else
     output.list<- riskReport(object,1, mul.port = FALSE)
   
   if(isPrint)
-  return(output.list)
+    return(output.list)
   
 }
+
