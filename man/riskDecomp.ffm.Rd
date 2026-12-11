@@ -12,7 +12,8 @@ riskDecomp.ffm(
   factor.cov,
   p = 0.05,
   type = c("np", "normal"),
-  invert = FALSE,
+  tailMethod = c("exAnte", "hybrid", "exPost"),
+  invert = TRUE,
   ...
 )
 }
@@ -21,38 +22,121 @@ riskDecomp.ffm(
 
 \item{risk}{one of "Sd" (Standard Deviation) or "VaR" (Value at Risk) or "ES" (Expected Shortfall)}
 
-\item{weights}{a vector of weights of the assets in the portfolio, names of 
-the vector should match with asset names. Default is NULL, in which case an 
+\item{weights}{a vector of weights of the assets in the portfolio, names of
+the vector should match with asset names. Default is NULL, in which case an
 equal weights will be used.}
 
 \item{portDecomp}{logical. If \code{True} the decomposition of risk is done for the portfolio based on the weights.
 Else, the decomposition of risk is done for each asset. \code{Default} is \code{TRUE}}
 
-\item{factor.cov}{optional user specified factor covariance matrix with 
+\item{factor.cov}{optional user specified factor covariance matrix with
 named columns; defaults to the sample covariance matrix.}
 
 \item{p}{tail probability for calculation. Default is 0.05.}
 
-\item{type}{one of "np" (non-parametric) or "normal" for calculating Es. 
+\item{type}{one of "np" (non-parametric) or "normal" for calculating VaR and ES.
 Default is "np".}
 
-\item{invert}{a logical variable to choose if change ES to positive number, default
-is False}
+\item{tailMethod}{one of "exAnte", "hybrid" or "exPost": the method used to form
+the tail for VaR and ES. See Details. Default is "exAnte". Ignored when
+\code{risk = "Sd"}.}
 
-\item{...}{other optional arguments passed to \code{\link[stats]{quantile}} and 
+\item{invert}{logical. VaR and ES computed from returns are typically negative.
+\code{invert = TRUE} changes the sign of the risk measure and of its marginal and
+component contributions, so that risk is typically positive; \code{invert = FALSE}
+leaves the typically negative values unchanged. Percentage contributions are not
+affected. Default is \code{TRUE}.}
+
+\item{...}{other optional arguments passed to \code{\link[stats]{quantile}} and
 optional arguments passed to \code{\link[stats]{cov}}}
 }
 \value{
-A list containing 
-\item{portES}{factor model ES of portfolio returns.}
-\item{mES}{length-(K + 1) vector of marginal contributions to Es.}
-\item{cES}{length-(K + 1) vector of component contributions to Es.}
-\item{pcES}{length-(K + 1) vector of percentage component contributions to Es.}
-Where, K is the number of factors.
+A list. K is the number of factors and N the number of assets. When
+\code{portDecomp = TRUE} the contributions are length-(K + 1) vectors; when
+\code{portDecomp = FALSE} they are N x (K + 1) matrices with one row per asset, and
+the risk measure is a length-N vector.
+
+For \code{risk = "Sd"}:
+\item{portSd or Sd.fm}{factor model Sd of the portfolio (\code{portSd}) or of each
+asset (\code{Sd.fm}).}
+\item{mSd}{marginal contributions to Sd.}
+\item{cSd}{component contributions to Sd.}
+\item{pcSd}{percentage component contributions to Sd.}
+
+For \code{risk = "VaR"}:
+\item{portVaR or VaR.fm}{factor model VaR of the portfolio or of each asset.}
+\item{n.exceed}{number of periods with returns at or below VaR. Under
+\code{"exAnte"} with \code{type = "np"} the returns are \code{Rx}; otherwise they are
+the realized returns.}
+\item{idx.exceed}{index values of those periods (a list, one element per asset,
+when \code{portDecomp = FALSE}).}
+\item{mVaR}{marginal contributions to VaR.}
+\item{cVaR}{component contributions to VaR.}
+\item{pcVaR}{percentage component contributions to VaR.}
+
+For \code{risk = "ES"}:
+\item{portES or ES.fm}{factor model ES of the portfolio or of each asset.}
+\item{mES}{marginal contributions to ES.}
+\item{cES}{component contributions to ES.}
+\item{pcES}{percentage component contributions to ES.}
+
+For VaR and ES the list also contains:
+\item{tailMethod}{the method used.}
+\item{cf}{\code{"hybrid"} only: the correction factor that rescales the contributions
+to add up to the risk measure (a length-N vector when \code{portDecomp = FALSE}).}
+\item{cksa}{\code{"exAnte"} VaR with \code{type = "np"} only: the kernel smoothing
+adjustment (a length-N vector when \code{portDecomp = FALSE}).}
 }
 \description{
-Compute the factor contributions to Sd, VaR and ES of returns based on Euler's theorem, given 
+Compute the factor contributions to Sd, VaR and ES of returns based on Euler's theorem, given
 the fitted factor model.
+}
+\details{
+The factor model return at time \code{t} is written as
+R(t) = beta.star'f.star(t), where \code{beta.star = (beta, sig.e)} holds the
+factor exposures and the residual "exposure" \code{sig.e}, and
+f.star(t) = (f(t)', z(t))' holds the factor returns and the standardized
+residual \code{z(t) = e(t)/sig.e}. For a portfolio, beta = w'B and
+e(t) = w'e_i(t), with \code{sig.e = sqrt(sum(w_i^2 sig.e_i^2))}. The exposures
+\code{B} are those of the last period in the fit, so \code{beta.star} is the current
+exposure vector. By Euler's theorem the risk measure equals
+\code{sum(cRisk) = sum(beta.star * mRisk)}, the sum of the component
+contributions over the factors and the residual.
+
+\strong{Sd} is computed from the factor model covariance matrix at the current
+exposures, so it is an ex-ante measure and \code{tailMethod} does not apply.
+
+\strong{VaR and ES.} The argument \code{tailMethod} selects how the tail is
+formed when \code{type = "np"}:
+\itemize{
+\item \code{"exAnte"} (default): historical simulation at the current exposures.
+The return series Rx(t) = beta.star'f.star(t) applies today's exposures to each
+period's factor returns and residual. VaR is the \code{p}-quantile of \code{Rx}, ES is
+the mean of \code{Rx} over the tail periods \code{Rx(t) <= VaR}, and the marginal
+contribution to ES is the mean of \code{f.star} over the same periods. The ES
+contributions add up to ES exactly. The marginal contributions to VaR are kernel
+estimates of \code{E[f.star | Rx = VaR]}, computed with normalized triangular kernel
+weights. A kernel-weighted average does not equal the empirical quantile exactly, so
+the contributions are rescaled by the kernel smoothing adjustment \code{cksa}, which
+is reported and should be close to 1.
+\item \code{"hybrid"}: the tail periods are chosen from the realized returns,
+which were generated by the time-varying exposures, while the contributions are
+weighted by the current exposures. The contributions then do not add up, and are
+rescaled by the correction factor \code{cf}, which is reported. A value of \code{cf}
+close to 1 indicates little drift in the exposures over the sample; larger departures
+indicate that the historical tail periods and the current exposures are out of step.
+This method is mainly useful as a robustness check.
+\item \code{"exPost"}: reserved for a decomposition of the realized returns with
+time-varying exposures. Not yet implemented.
+}
+When \code{type = "normal"}, VaR and ES are computed from the normal distribution with
+the factor model mean and covariance matrix at the current exposures. With
+\code{"exAnte"} the marginal contributions use the model standard deviation, and
+the contributions add up exactly. With \code{"hybrid"} they use the standard
+deviation of the realized returns, and are rescaled by \code{cf}.
+}
+\examples{
+args(riskDecomp.ffm)
 }
 \seealso{
 \code{\link{fitFfm}}
@@ -60,6 +144,7 @@ for the different factor model fitting functions.
 
 \code{\link{portSdDecomp}} for factor model Sd decomposition.
 \code{\link{portVaRDecomp}} for factor model VaR decomposition.
+\code{\link{portEsDecomp}} for factor model ES decomposition.
 }
 \author{
 Eric Zivot, Yi-An Chen, Sangeetha Srinivasan, Lingjie Yi and Avinash Acharya
