@@ -13,67 +13,97 @@ portEsDecomp(object, ...)
   factor.cov,
   p = 0.05,
   type = c("np", "normal"),
-  invert = FALSE,
+  tailMethod = c("exAnte", "hybrid", "exPost"),
+  invert = TRUE,
   ...
 )
 }
 \arguments{
 \item{object}{fit object of class  \code{ffm}.}
 
-\item{...}{other optional arguments passed to \code{\link[stats]{quantile}} and 
+\item{...}{other optional arguments passed to \code{\link[stats]{quantile}} and
 optional arguments passed to \code{\link[stats]{cov}}}
 
-\item{weights}{a vector of weights of the assets in the portfolio, names of 
-the vector should match with asset names. Default is NULL, in which case an 
+\item{weights}{a vector of weights of the assets in the portfolio, names of
+the vector should match with asset names. Default is NULL, in which case an
 equal weights will be used.}
 
-\item{factor.cov}{optional user specified factor covariance matrix with 
+\item{factor.cov}{optional user specified factor covariance matrix with
 named columns; defaults to the sample covariance matrix.}
 
 \item{p}{tail probability for calculation. Default is 0.05.}
 
-\item{type}{one of "np" (non-parametric) or "normal" for calculating Es. 
+\item{type}{one of "np" (non-parametric) or "normal" for calculating Es.
 Default is "np".}
 
-\item{invert}{a logical variable to choose if change ES to positive number, default
-is False}
+\item{tailMethod}{one of "exAnte", "hybrid" or "exPost": the method used to form
+the tail. See Details. Default is "exAnte".}
+
+\item{invert}{logical. ES computed from returns is typically negative.
+\code{invert = TRUE} changes the sign of ES and of its marginal and component
+contributions, so that risk is typically positive; \code{invert = FALSE} leaves the
+typically negative values unchanged. Percentage contributions are not affected.
+Default is \code{TRUE}.}
 }
 \value{
-A list containing 
+A list containing
 \item{portES}{factor model ES of portfolio returns.}
 \item{mES}{length-(K + 1) vector of marginal contributions to Es.}
 \item{cES}{length-(K + 1) vector of component contributions to Es.}
 \item{pcES}{length-(K + 1) vector of percentage component contributions to Es.}
+\item{tailMethod}{the method used.}
+\item{cf}{\code{"hybrid"} only: the correction factor that rescales the
+contributions to add up to ES.}
 Where, K is the number of factors.
 }
 \description{
-Compute the factor contributions to Expected Tail Loss or 
-Expected Shortfall (ES) of portfolio returns  based on Euler's theorem, given 
-the fitted factor model. The partial derivative of ES with respect to factor 
-beta is computed as the expected factor return given portfolio return is less 
-than or equal to its value-at-risk (VaR). Option to choose between 
+Compute the factor contributions to Expected Tail Loss or
+Expected Shortfall (ES) of portfolio returns  based on Euler's theorem, given
+the fitted factor model. The partial derivative of ES with respect to factor
+beta is computed as the expected factor return given portfolio return is less
+than or equal to its value-at-risk (VaR). Option to choose between
 non-parametric and Normal.
 }
 \details{
-The factor model for a portfolio's return at time \code{t} has the 
-form \cr \cr \code{R(t) = beta'f(t) + e(t) = beta.star'f.star(t)} \cr \cr 
-where, \code{beta.star=(beta,sig.e)} and \code{f.star(t)=[f(t)',z(t)]'}. By 
+The factor model for a portfolio's return at time \code{t} has the
+form \cr \cr \code{R(t) = beta'f(t) + e(t) = beta.star'f.star(t)} \cr \cr
+where, \code{beta.star=(beta,sig.e)} and \code{f.star(t)=[f(t)',z(t)]'}. Here
+beta = w'B are the portfolio's current factor exposures (those of the last
+period in the fit), e(t) = w'e_i(t) is the portfolio residual,
+\code{sig.e = sqrt(sum(w_i^2 sig.e_i^2))} is the residual "exposure", and
+\code{z(t) = e(t)/sig.e}; the residual term is labelled \code{"Resid"}. By
 Euler's theorem, the ES of the portfolio's return is given by:
 \cr \cr \code{ES.fm = sum(cES_k) = sum(beta.star_k*mES_k)} \cr \cr
-where, summation is across the \code{K} factors and the residual, 
-\code{cES} and \code{mES} are the component and marginal 
+where, summation is across the \code{K} factors and the residual,
+\code{cES} and \code{mES} are the component and marginal
 contributions to \code{ES} respectively. The marginal contribution to ES is
-defined as the expected value of \code{F.star}, conditional on the loss 
-being less than or equal to \code{portVaR}. This is estimated as a sample 
+defined as the expected value of \code{F.star}, conditional on the loss
+being less than or equal to \code{portVaR}. This is estimated as a sample
 average of the observations in that data window.
+
+The argument \code{tailMethod} selects the method: \code{"exAnte"} (default,
+historical simulation at the current exposures, for which the contributions add
+up to ES exactly), \code{"hybrid"} (realized tail, current exposures, rescaled by
+the correction factor \code{cf}) or \code{"exPost"} (not yet implemented). See
+\code{\link{riskDecomp.ffm}} for details.
+
+By default (\code{invert = TRUE}) ES and its marginal and component contributions
+are returned as typically positive numbers.
+
+This function returns the portfolio results of \code{\link{riskDecomp.ffm}} with
+\code{risk = "ES"}.
+}
+\examples{
+args(portEsDecomp)
 }
 \seealso{
 \code{\link{fitFfm}}
 for the different factor model fitting functions.
 
+\code{\link{riskDecomp.ffm}} for the details of the methods.
 \code{\link{portSdDecomp}} for factor model Sd decomposition.
 \code{\link{portVaRDecomp}} for factor model VaR decomposition.
 }
 \author{
-Douglas Martin, Lingjie Yi
+Eric Zivot, Yi-An Chen, Sangeetha Srinivasan, Lingjie Yi and Avinash Acharya
 }
