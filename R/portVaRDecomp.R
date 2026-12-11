@@ -1,60 +1,89 @@
 #' @title Decompose portfolio VaR into individual factor contributions
-#' 
-#' @description Compute the factor contributions to Value-at-Risk (VaR) of 
-#' portfolio returns based on Euler's theorem, given the fitted factor model. 
-#' The partial derivative of VaR w.r.t. factor beta is computed as the expected 
+#'
+#' @description Compute the factor contributions to Value-at-Risk (VaR) of
+#' portfolio returns based on Euler's theorem, given the fitted factor model.
+#' The partial derivative of VaR w.r.t. factor beta is computed as the expected
 #' factor return given portfolio return is equal to its VaR and approximated by a
 #' kernel estimator. Option to choose between non-parametric and Normal.
-#' 
+#'
 #' @importFrom stats quantile residuals cov resid qnorm
 #' @importFrom xts as.xts
 #' @importFrom zoo as.yearmon index
-#' 
-#' @details The factor model for a portfolio's return at time \code{t} has the 
-#' form \cr \cr \code{R(t) = beta'f(t) + e(t) = beta.star'f.star(t)} \cr \cr 
-#' where, \code{beta.star=(beta,sig.e)} and \code{f.star(t)=[f(t)',z(t)]'}. By 
-#' Euler's theorem, the VaR of the asset's return is given by: 
-#' \cr \cr \code{VaR.fm = sum(cVaR_k) = sum(beta.star_k*mVaR_k)} \cr \cr 
-#' where, summation is across the \code{K} factors and the residual, 
-#' \code{cVaR} and \code{mVaR} are the component and marginal 
-#' contributions to \code{VaR} respectively. The marginal contribution to VaR 
-#' is defined as the expectation of \code{F.star}, conditional on the loss 
-#' being equal to \code{portVaR}. This is approximated as described in 
-#' Epperlein & Smillie (2006); a triangular smoothing kernel is used here. 
-#' 
+#'
+#' @details The factor model for a portfolio's return at time \code{t} has the
+#' form \cr \cr \code{R(t) = beta'f(t) + e(t) = beta.star'f.star(t)} \cr \cr
+#' where, \code{beta.star=(beta,sig.e)} and \code{f.star(t)=[f(t)',z(t)]'}. Here
+#' beta = w'B are the portfolio's current factor exposures (those of the last
+#' period in the fit), e(t) = w'e_i(t) is the portfolio residual,
+#' \code{sig.e = sqrt(sum(w_i^2 sig.e_i^2))} is the residual "exposure", and
+#' \code{z(t) = e(t)/sig.e}; the residual term is labelled \code{"Resid"}. By
+#' Euler's theorem, the VaR of the portfolio's return is given by:
+#' \cr \cr \code{VaR.fm = sum(cVaR_k) = sum(beta.star_k*mVaR_k)} \cr \cr
+#' where, summation is across the \code{K} factors and the residual,
+#' \code{cVaR} and \code{mVaR} are the component and marginal
+#' contributions to \code{VaR} respectively. The marginal contribution to VaR
+#' is defined as the expectation of \code{F.star}, conditional on the loss
+#' being equal to \code{portVaR}. This is approximated as described in
+#' Epperlein & Smillie (2006); a triangular smoothing kernel is used here.
+#'
+#' The argument \code{tailMethod} selects the method: \code{"exAnte"} (default,
+#' historical simulation at the current exposures, with the kernel smoothing
+#' adjustment \code{cksa}), \code{"hybrid"} (realized tail, current exposures,
+#' rescaled by the correction factor \code{cf}) or \code{"exPost"} (not yet
+#' implemented). See \code{\link{riskDecomp.ffm}} for details.
+#'
+#' By default (\code{invert = TRUE}) VaR and its marginal and component contributions
+#' are returned as typically positive numbers.
+#'
+#' This function returns the portfolio results of \code{\link{riskDecomp.ffm}} with
+#' \code{risk = "VaR"}.
+#'
 #' @param object fit object of class \code{tsfm}, or \code{ffm}.
-#' @param weights a vector of weights of the assets in the portfolio. Default is NULL, 
-#' in which case an equal weights will be used.
-#' @param factor.cov optional user specified factor covariance matrix with 
+#' @param weights a vector of weights of the assets in the portfolio, names of
+#' the vector should match with asset names. Default is NULL, in which case an
+#' equal weights will be used.
+#' @param factor.cov optional user specified factor covariance matrix with
 #' named columns; defaults to the sample covariance matrix.
 #' @param p tail probability for calculation. Default is 0.05.
-#' @param type one of "np" (non-parametric) or "normal" for calculating VaR. 
+#' @param type one of "np" (non-parametric) or "normal" for calculating VaR.
 #' Default is "np".
-#' @param invert a logical variable to choose if change VaR to positive number, default
-#' is False 
-#' @param ... other optional arguments passed to \code{\link[stats]{quantile}} and 
+#' @param tailMethod one of "exAnte", "hybrid" or "exPost": the method used to form
+#' the tail. See Details. Default is "exAnte".
+#' @param invert logical. VaR computed from returns is typically negative.
+#' \code{invert = TRUE} changes the sign of VaR and of its marginal and component
+#' contributions, so that risk is typically positive; \code{invert = FALSE} leaves the
+#' typically negative values unchanged. Percentage contributions are not affected.
+#' Default is \code{TRUE}.
+#' @param ... other optional arguments passed to \code{\link[stats]{quantile}} and
 #' optional arguments passed to \code{\link[stats]{cov}}
-#' 
-#' @return A list containing 
+#'
+#' @return A list containing
 #' \item{portVaR}{factor model VaR of portfolio return.}
-#' \item{n.exceed}{number of observations beyond VaR.}
+#' \item{n.exceed}{number of observations at or below VaR (of the ex-ante returns
+#' under \code{"exAnte"} with \code{type = "np"}, otherwise of the realized returns).}
 #' \item{idx.exceed}{a numeric vector of index values of exceedances.}
 #' \item{mVaR}{length-(K + 1) vector of marginal contributions to VaR.}
 #' \item{cVaR}{length-(K + 1) vector of component contributions to VaR.}
 #' \item{pcVaR}{length-(K + 1) vector of percentage component contributions to VaR.}
+#' \item{tailMethod}{the method used.}
+#' \item{cf}{\code{"hybrid"} only: the correction factor that rescales the
+#' contributions to add up to VaR.}
+#' \item{cksa}{\code{"exAnte"} with \code{type = "np"} only: the kernel smoothing
+#' adjustment.}
 #' Where, K is the number of factors.
-#' 
-#' @author Douglas Martin, Lingjie Yi
-#' 
+#'
+#' @author Eric Zivot, Yi-An Chen, Sangeetha Srinivasan, Lingjie Yi and Avinash Acharya
+#'
 #' @seealso \code{\link{fitFfm}}
 #' for the different factor model fitting functions.
-#' 
+#'
+#' \code{\link{riskDecomp.ffm}} for the details of the methods.
 #' \code{\link{portSdDecomp}} for factor model Sd decomposition.
 #' \code{\link{portEsDecomp}} for factor model ES decomposition.
-#' 
-#' @example
-#' args(portVaRDecomp)               
-#' @export   
+#'
+#' @examples
+#' args(portVaRDecomp)
+#' @export
 
 portVaRDecomp <- function(object,  ...){
   # check input object validity
@@ -68,143 +97,14 @@ portVaRDecomp <- function(object,  ...){
 
 #' @rdname portVaRDecomp
 #' @method portVaRDecomp ffm
-#' @importFrom zoo index 
 #' @export
 
 portVaRDecomp.ffm <- function(object, weights = NULL, factor.cov, p=0.05, type=c("np","normal"),
-                              invert = FALSE , ...) {
+                              tailMethod = c("exAnte", "hybrid", "exPost"), invert = TRUE, ...) {
   
-  # set default for type
-  type = type[1]
-  
-  if (!(type %in% c("np","normal"))) {
-    stop("Invalid args: type must be 'np' or 'normal' ")
-  }
-  
-  beta <- object$beta
-  beta[is.na(beta)] <- 0
-  n.assets = nrow(beta)
-  asset.names <- unique(object$data[[object$asset.var]])
-  
-  # check if there is weight input
-  if(is.null(weights)){
-    weights = rep(1/n.assets, n.assets)
-  }else{
-    # check if number of weight parameter matches 
-    if(n.assets != length(weights)){
-      stop("Invalid argument: incorrect number of weights")
-    }
-    if(!is.null(names(weights))){
-      weights = weights[asset.names]
-    }else{
-      stop("Invalid argument: names of weights vector should match with asset names")
-    }
-  }   
-
-  # get portfolio beta.star: 1 x (K+1)  
-  # residual "exposure" sigma_eps = sqrt(sum_i w_i^2 sigma_i^2), with variances matched to weights by name
-  sigma.eps <- sqrt(sum(weights^2 * object$resid.var[asset.names]))
-  beta.star <- as.matrix(cbind(weights %*% beta, sigma.eps))
-  colnames(beta.star)[dim(beta.star)[2]] <- "Residuals"
-
-  # factor returns and residuals data
-  factors.xts <- object$factor.returns
-  # Portfolio residual factor: w'e_t scaled by sigma_eps, so that
-  # beta.star[,"Residuals"] * resid.xts equals the portfolio residual w'e_t.
-  # (Previously sum_i w_i e_it/sigma_i, which is inconsistent with that exposure.)
-  resid.mat <- residuals(object)[, asset.names]
-  resid.xts <- xts::xts(zoo::coredata(resid.mat) %*% weights,
-                        order.by = zoo::index(resid.mat)) / sigma.eps
-  zoo::index(resid.xts) <- as.Date(zoo::index(resid.xts))
-
-  if (type=="normal") {
-    # get cov(F): K x K
-    if (missing(factor.cov)) {
-      factor.cov <- object$factor.cov
-    } else {
-      if (!identical(dim(factor.cov), dim(object$factor.cov))) {
-        stop("Dimensions of user specified factor covariance matrix are not 
-             compatible with the number of factors in the fitSfm object")
-      }
-    }
-    # get cov(F.star): (K+1) x (K+1)
-    K <- ncol(object$beta)
-    factor.star.cov <- diag(K+1)
-    factor.star.cov[1:K, 1:K] <- factor.cov
-    colnames(factor.star.cov) <- c(colnames(factor.cov),"Residuals")
-    rownames(factor.star.cov) <- c(colnames(factor.cov),"Residuals")
-    
-    # factor expected returns
-    MU <- c(colMeans(factors.xts, na.rm=TRUE), 0)
-    names(MU) <- c(colnames(factor.cov),"Residuals")
-    
-    # SIGMA*Beta to compute normal mVaR
-    SIGB <-  beta.star %*% factor.star.cov
-  }
-
-  # initialize lists and matrices
-  K <- length(object$factor.names)
-  VaR.fm <- rep(NA, 1)
-  idx.exceed <- list()
-  n.exceed <- rep(NA, 1)
-  
-  mVaR <- rep(NA, 1+K)
-  cVaR <- rep(NA, 1+K)
-  pcVaR <- rep(NA, 1+K)
-  names(mVaR)=names(cVaR)=names(pcVaR)=colnames(beta.star)
-  
-  dat = object$data
-  # return data for portfolio
-  R.xts = tapply(dat[,object$ret.var], list(dat[,object$date.var], dat[,object$asset.var]), FUN = I)
-  # Portfolio return w'r_t. (Previously R.xts * weights, which recycles the
-  # weights down the columns and scales row t by weights[t], not column i by weights[i].)
-  R.xts <- R.xts[, asset.names, drop = FALSE] %*% weights
-  R.xts = xts::as.xts(drop(R.xts), order.by = object$time.periods)
-  names(R.xts) = 'RETURN'
-  
-  if (type=="np") {
-    VaR.fm <- quantile(R.xts, probs=p, na.rm=TRUE, ...)
-    
-    # get F.star data object
-    zoo::index(factors.xts) <- zoo::index(resid.xts)
-    factor.star <- merge(factors.xts, resid.xts)
-    colnames(factor.star)[dim(factor.star)[2]] <- "Residuals"
-    
-    # epsilon is apprx. using Silverman's rule of thumb (bandwidth selection)
-    # the constant 2.575 corresponds to a triangular kernel 
-    eps <- 2.575*sd(R.xts, na.rm =TRUE) * (nrow(R.xts)^(-1/5))
-    # compute marginal VaR as expected value of factor returns, such that the
-    # asset return was incident in the triangular kernel region peaked at the 
-    # VaR value and bandwidth = epsilon.
-    k.weight <- as.vector(1 - abs(R.xts - VaR.fm) / eps)
-    k.weight[k.weight<0] <- 0
-    mVaR <- colMeans(factor.star*k.weight, na.rm =TRUE)
-  } 
-  else if (type=="normal")  {
-    VaR.fm <- drop(beta.star %*% MU + sqrt(beta.star %*% factor.star.cov %*% t(beta.star))*qnorm(p))
-    mVaR <- drop(MU + drop(SIGB) * qnorm(p)/sd(R.xts, na.rm=TRUE))
-  }
-  
-  # index of VaR exceedances
-  idx.exceed <- which(R.xts <= VaR.fm)
-  # number of VaR exceedances
-  n.exceed <- length(idx.exceed)
-  
-  # correction factor to ensure that sum(cVaR) = asset VaR
-  cf <- as.numeric( VaR.fm / sum(mVaR*beta.star, na.rm=TRUE) )
-  
-  # compute marginal, component and percentage contributions to VaR
-  # each of these have dimensions: N x (K+1)
-  mVaR <- drop(cf * mVaR)
-  cVaR <- drop(mVaR * beta.star)
-  pcVaR <- drop(100* cVaR / VaR.fm)
-  
-  if(invert){
-    VaR.fm <- -VaR.fm
-  } 
-  
-  fm.VaR.decomp <- list(portVaR=VaR.fm, n.exceed=n.exceed, idx.exceed=idx.exceed, 
-                        mVaR=mVaR, cVaR=cVaR, pcVaR=pcVaR)
-  
-  return(fm.VaR.decomp)
+  # The portfolio VaR decomposition is computed by riskDecomp.ffm, so that the two
+  # functions always return the same results
+  riskDecomp.ffm(object, risk = "VaR", weights = weights, portDecomp = TRUE,
+                 factor.cov = factor.cov, p = p, type = type, tailMethod = tailMethod,
+                 invert = invert, ...)
 }
