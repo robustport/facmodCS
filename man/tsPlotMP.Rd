@@ -59,6 +59,9 @@ tsPlotMP(
 \description{
 Plot time series with specific plotting parameters
 }
+\examples{
+args(tsPlotMP)
+}
 \author{
 Douglas Martin, Lingjie Yi
 }

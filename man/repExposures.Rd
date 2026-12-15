@@ -68,6 +68,10 @@ A list containing mean and standard deviation of all the factors
 \description{
 Calculate k factor time series based on fundamental factor model. This method takes fundamental factor model fit, 'ffm' object, and portfolio weight as inputs and generates numeric summary and plot visualization.
 }
+\examples{
+args(repExposures)
+
+}
 \author{
 Douglas Martin, Lingjie Yi, Avinash
 }
