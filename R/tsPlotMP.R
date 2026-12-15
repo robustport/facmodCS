@@ -22,7 +22,7 @@
 #' @param panel function to add customized lines to the lattice plot. See examples.
 #' @return {No return value, called for plotting}
 #' @author Douglas Martin, Lingjie Yi
-#' @example
+#' @examples
 #' args(tsPlotMP)
 #' @export
 # Lattice type time series plotting function

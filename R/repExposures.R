@@ -36,7 +36,7 @@
 #' A list containing mean and standard deviation of all the factors
 #' 
 #' @author Douglas Martin, Lingjie Yi, Avinash
-#' @example
+#' @examples
 #' args(repExposures)
 #' 
 #' @export

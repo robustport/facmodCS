@@ -91,6 +91,7 @@ importFrom(graphics,
   mtext,
   panel.smooth,
   par,
+  plot.new,
   rug,
   text
 )
@@ -131,6 +132,9 @@ importFrom(stats,
   lm,
   mad,
   median,
+  model.matrix,
+  na.exclude,
+  na.omit,
   pnorm,
   printCoefmat,
   qnorm,
@@ -142,6 +146,7 @@ importFrom(stats,
   t.test,
   time,
   ts,
+  var,
   vcov
 )
 importFrom(tseries,tsbootstrap)
