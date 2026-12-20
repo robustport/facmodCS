@@ -61,7 +61,7 @@ setClass("ffm")
 #' @importFrom robustbase scaleTau2 covOGK
 #' @importFrom RobStatTM lmrobdetMM covRob covClassic
 #' @importFrom stats lm as.formula coef contr.treatment fitted mad median 
-#' model.matrix na.exclude na.fail na.omit var 
+#'  model.matrix na.exclude na.fail na.omit var 
 #'
 #' @param data data.frame of the balanced panel data containing the variables 
 #' \code{asset.var}, \code{ret.var}, \code{exposure.vars}, \code{date.var} and 

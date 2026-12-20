@@ -6,7 +6,7 @@
 #' \code{"ffmSpec"} is returned.
 #' 
 #' @importFrom data.table as.data.table last setkey setkeyv copy shift key 
-#' setnames setcolorder 
+#'  setnames setcolorder 
 #' @importFrom stats ts var model.matrix na.omit na.exclude
 #' @importFrom graphics plot.new
 #' 

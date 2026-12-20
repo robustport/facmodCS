@@ -1,7 +1,6 @@
 #' @title Cornish-Fisher expansion
 #' 
-#' @aliases Cornish-Fisher dCornishFisher pCornishFisher 
-#' qCornishFisher rCornishFisher
+#' @aliases Cornish-Fisher dCornishFisher pCornishFisher qCornishFisher
 #' 
 #' @description Density, distribution function, quantile function and random 
 #' generation using Cornish-Fisher approximation.
