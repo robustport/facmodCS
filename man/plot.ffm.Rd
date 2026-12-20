@@ -79,7 +79,7 @@ element for the 2nd object in the plot and so on.}
 "right", or "center". Default is "bottomright". Use \code{legend.loc=NULL}
 to suppress the legend.}
 
-\item{las}{one of {0, 1, 2, 3} to set the direction of axis labels, same as
+\item{las}{one of \code{0, 1, 2, 3} to set the direction of axis labels, same as
 in \code{plot}. Default is 1.}
 
 \item{lwd}{set the line width, same as in \code{\link{plot}}. Default is 2.}
@@ -129,7 +129,6 @@ I(8,9,10) - \code{\link[PerformanceAnalytics]{chart.ACFplus}},
 I(11,12) - \code{\link[stats]{plot.density}},
 I(13) - \code{\link[PerformanceAnalytics]{chart.Histogram}},
 I(14) - \code{\link[PerformanceAnalytics]{chart.QQPlot}},
-I(15,16,17) - \code{\link[strucchange]{plot.efp}} (requires strucchange package),
 I(18) - \code{\link[zoo]{plot.zoo}},
 G(1) - \code{\link[PerformanceAnalytics]{chart.Boxplot}},
 G(2,5,9,10,11) - \code{\link[lattice]{barchart}},

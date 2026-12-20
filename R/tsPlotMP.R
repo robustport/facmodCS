@@ -20,7 +20,7 @@
 #' @param color A specification for the default plotting color. Default is black.
 #' @param zeroLine logical varible to choose add a dotted horizontal line at the zero vertical distance
 #' @param panel function to add customized lines to the lattice plot. See examples.
-#' @return {No return value, called for plotting}
+#' @return No return value, called for plotting
 #' @author Douglas Martin, Lingjie Yi
 #' @examples
 #' args(tsPlotMP)

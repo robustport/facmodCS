@@ -1,7 +1,7 @@
 #' @title Summarizing a fitted fundamental factor model
 #' 
 #' @description \code{summary} method for object of class \code{ffm}. 
-#' Returned object is of class {summary.ffm}.
+#' Returned object is of class \code{summary.ffm}.
 #' 
 #' @details The default \code{summary} method for a fitted \code{lm} object 
 #' computes the standard errors and t-statistics under the assumption of 
