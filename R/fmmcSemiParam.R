@@ -23,8 +23,7 @@
 #' factor returns.
 #' 
 #' @details Refer to Yindeng Jiang's PhD thesis referenced below for motivation
-#' and empirical results. An abstract can be found at 
-#' <http://gradworks.umi.com/33/77/3377280.html>.
+#' and empirical results.
 #' 
 #' \code{T} is the no. of observations, \code{K} is the no. of factors, \code{N} 
 #' is the no. of assets or funds, \code{P} is the no. of parameters for the 
@@ -56,7 +55,6 @@
 #' @references Jiang, Y. (2009). Factor model Monte Carlo methods for general 
 #' fund-of-funds portfolio management. University of Washington.
 #' 
-#' @seealso http://gradworks.umi.com/33/77/3377280.html
 #' 
 #' @examples
 #' \dontrun{
