@@ -36,7 +36,7 @@ Object of class \code{summary.ffm} is a list of length N + 2 containing:
 }
 \description{
 \code{summary} method for object of class \code{ffm}. 
-Returned object is of class {summary.ffm}.
+Returned object is of class \code{summary.ffm}.
 }
 \details{
 The default \code{summary} method for a fitted \code{lm} object 

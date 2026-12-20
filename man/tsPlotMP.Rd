@@ -54,7 +54,7 @@ tsPlotMP(
 \item{panel}{function to add customized lines to the lattice plot. See examples.}
 }
 \value{
-{No return value, called for plotting}
+No return value, called for plotting
 }
 \description{
 Plot time series with specific plotting parameters
